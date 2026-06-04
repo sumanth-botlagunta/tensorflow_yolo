@@ -1,0 +1,43 @@
+version: '3.8'
+services:
+  trainer:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      - MLFLOW_TRACKING_URI=postgresql://mlflow:mlflow@postgres:5432/mlflow
+    volumes:
+      - /data:/data
+      - /runs:/runs
+      - /mlruns:/mlruns
+    depends_on:
+      - postgres
+    command: >
+      python train.py
+      --params_override="runtime.num_gpus=2"
+      --params_override="trainer.train_epochs=300"
+    shm_size: '8gb'
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: mlflow
+      POSTGRES_USER: mlflow
+      POSTGRES_PASSWORD: mlflow
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../mlflow/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+  tensorboard:
+    image: tensorflow/tensorflow:2.15.0
+    command: tensorboard --logdir=/runs --host=0.0.0.0 --port=6006
+    volumes:
+      - /runs:/runs
+    ports:
+      - "6006:6006"
+
+volumes:
+  pgdata:

@@ -1,0 +1,6 @@
+# YOLOv8m COCO
+model:
+  variant: 'm'
+  backbone:
+    depth_multiplier: 0.67
+    width_multiplier: 0.75
